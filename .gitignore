@@ -1,0 +1,14 @@
+# 环境与缓存
+.venv/
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# 编辑器与日志
+.vscode/
+.idea/
+jupyter.log
+*.log
+
+# 临时探针文件
+_probe_copy.html

@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RFM 用户分层分析报告</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --blue:#185FA5;--blued:#0E3E70;--bluem:#3F7AB5;--bluel:#7FA8D8;--bluebg:#E8F1FB;
+  --green:#1E7D5A;--amber:#C77D0A;--ink:#1B2430;--sub:#5B6472;--mut:#8A9099;
+  --line:#E3E8EF;--bg:#F4F6FA;
+}
+html,body{width:1280px;height:720px;overflow:hidden}
+body{background:var(--bg);font-family:"Microsoft YaHei","Segoe UI",system-ui,sans-serif;color:var(--ink)}
+.deck{width:1280px;height:720px;position:relative}
+.slide{position:absolute;inset:0;width:1280px;height:720px;background:var(--bg);padding:40px 52px;display:none;flex-direction:column;overflow:hidden}
+.slide.active{display:flex}
+.num{font-variant-numeric:tabular-nums}
+.hl{color:var(--blue);font-weight:700}
+.hd{display:flex;align-items:center;gap:14px;margin-bottom:6px;flex:none}
+.hbar{width:6px;height:30px;background:var(--blue);border-radius:3px}
+.hd h2{font-size:32px;font-weight:700;line-height:1.2}
+.hdsub{font-size:17px;color:var(--sub);margin:10px 0 22px 20px;flex:none}
+.body{flex:1;display:flex;flex-direction:column;min-height:0}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:22px 24px}
+.ct{font-size:22px;font-weight:700;color:var(--blue);margin-bottom:12px}
+.cb{font-size:19px;line-height:1.7;color:#374151}
+.kv{font-size:52px;font-weight:700;color:var(--blue);line-height:1.05;font-variant-numeric:tabular-nums}
+.kl{font-size:17px;color:var(--sub);margin-top:8px;line-height:1.4}
+
+/* 封面 */
+.cover{flex:1;display:flex;flex-direction:column;justify-content:center}
+.cv-bar{width:66px;height:7px;background:var(--blue);border-radius:4px;margin-bottom:28px}
+.cover h1{font-size:58px;font-weight:700;line-height:1.25;letter-spacing:1px}
+.cv-sub{font-size:22px;color:var(--sub);margin-top:22px;line-height:1.8;max-width:960px}
+.cv-kpis{display:flex;gap:20px;margin-top:44px}
+.cv-kpis .card{min-width:230px;padding:22px 28px}
+.bandwrap{flex:none;margin-top:8px}
+.band{display:flex;height:44px;border-radius:8px;overflow:hidden}
+.band div{display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px;font-weight:600}
+.band .b1{background:var(--blued);width:10.9%}
+.band .b2{background:var(--bluem);width:7.3%}
+.band .b3{background:#C7D0DA;width:81.8%;color:#4A5462}
+.bandlab{display:flex;gap:26px;margin-top:12px}
+.bandlab span{font-size:16px;color:var(--sub);display:flex;align-items:center;gap:8px}
+.dot{width:12px;height:12px;border-radius:3px;display:inline-block}
+
+/* 流程 */
+.flow{display:flex;align-items:stretch;gap:10px;margin-top:26px}
+.step{flex:1;background:#fff;border:1px solid var(--line);border-radius:12px;padding:26px 16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+.step .no{width:34px;height:34px;border-radius:50%;background:var(--bluebg);color:var(--blue);font-size:18px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.step .t{font-size:22px;font-weight:600;text-align:center;line-height:1.5}
+.step.hi{background:var(--bluebg);border-color:#B8D4EF}
+.step.hi .no{background:var(--blue);color:#fff}
+.step.hi .t{color:var(--blue)}
+.arw{display:flex;align-items:center;font-size:28px;color:#9CA3AF}
+
+/* 痛点 */
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;flex:1}
+.g3 .card{display:flex;flex-direction:column;justify-content:flex-start;padding:26px 26px}
+.ico{width:58px;height:58px;margin-bottom:18px}
+
+/* 公式 */
+.formula{background:var(--bluebg);border:1px solid #B8D4EF;border-radius:12px;padding:24px 28px;font-size:31px;font-weight:700;color:var(--blue);text-align:center;font-variant-numeric:tabular-nums;flex:none}
+.formula .dim{color:var(--blued);font-weight:600}
+.wt{display:flex;height:58px;border-radius:10px;overflow:hidden;margin-top:22px;flex:none}
+.wt div{display:flex;align-items:center;justify-content:center;font-size:21px;font-weight:600;color:#fff}
+.wt .r{background:var(--bluel);width:20%}
+.wt .f{background:var(--bluem);width:30%}
+.wt .m{background:var(--blue);width:50%}
+
+/* 参数小图 */
+.mini{margin-top:16px}
+.mini .mlab{display:flex;justify-content:space-between;font-size:15px;color:var(--mut);margin-top:6px}
+.ibar{height:16px;border-radius:8px;background:linear-gradient(90deg,#DCE9F6,var(--blue))}
+.seg{display:flex;height:16px;border-radius:8px;overflow:hidden}
+.seg div{flex:1}
+.seg .s1{background:#C7D0DA}.seg .s2{background:var(--bluem)}.seg .s3{background:var(--blue)}
+.callout{background:var(--bluebg);border:1px solid #B8D4EF;border-radius:12px;padding:18px 24px;font-size:21px;line-height:1.6;flex:none}
+.callout b{color:var(--blue)}
+
+/* 分层 */
+.segwrap{display:flex;gap:22px;flex:1;min-height:0}
+.segL{width:372px;flex:none;display:flex;flex-direction:column;gap:16px}
+.pool{border-radius:12px;padding:18px 22px;background:#fff;border:1px solid var(--line)}
+.pool .pv{font-size:46px;font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums}
+.pool .pl{font-size:17px;color:var(--sub);margin-top:6px}
+.pool.core .pv{color:var(--blued)}
+.pool.pot .pv{color:var(--bluem)}
+.pool.oth .pv{color:#6B7684}
+.segR{flex:1;background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px 24px;display:flex;flex-direction:column;justify-content:center}
+.brow{display:flex;align-items:center;gap:12px;margin-bottom:13px}
+.brow .nm{width:158px;flex:none;font-size:18px;color:#374151;text-align:right}
+.brow .track{flex:1;height:26px;background:#EEF0F3;border-radius:5px;overflow:hidden}
+.brow .fill{display:block;height:100%;border-radius:5px}
+.brow .vv{width:44px;flex:none;font-size:18px;font-weight:700;color:var(--blue);font-variant-numeric:tabular-nums}
+.grp{font-size:18px;color:var(--mut);margin:10px 0 10px;font-weight:600}
+.fill.c{background:var(--blued)}
+.fill.p{background:var(--bluem)}
+
+/* AB 图 */
+.charts{display:flex;gap:22px;flex:none}
+.chart{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px 8px}
+.chart .ch-t{font-size:19px;font-weight:700;color:var(--ink);padding:2px 6px 6px}
+.astar{display:flex;align-items:center;gap:16px;background:var(--bluebg);border:1px solid #B8D4EF;border-radius:12px;padding:16px 24px;margin-top:18px;flex:none}
+.astar .big{font-size:40px;font-weight:700;color:var(--blue);font-variant-numeric:tabular-nums}
+.astar .at{font-size:21px;line-height:1.5;color:#243447}
+.assume{margin-top:14px;font-size:16px;color:var(--mut);line-height:1.6;flex:none}
+
+/* 结论 */
+.concl{background:#fff;border:1px solid var(--line);border-radius:12px;padding:24px 28px;flex:none}
+.citem{display:flex;gap:16px;align-items:flex-start;margin-bottom:16px}
+.citem:last-child{margin-bottom:0}
+.citem .cn{width:32px;height:32px;flex:none;border-radius:50%;background:var(--bluebg);color:var(--blue);font-size:18px;font-weight:700;display:flex;align-items:center;justify-content:center;margin-top:3px}
+.citem .cx{font-size:22px;line-height:1.65;color:#2A3340}
+.tags{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:22px;flex:none}
+.tag{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px 24px}
+.tag .v{font-size:44px;font-weight:700;color:var(--blue);line-height:1.05;font-variant-numeric:tabular-nums}
+.tag .l{font-size:17px;color:var(--sub);margin-top:8px}
+.next{display:flex;align-items:center;gap:10px;margin-top:22px;flex:none}
+.next .nt{flex:1;background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px;text-align:center;font-size:20px;font-weight:600}
+.next .nt.hi{background:var(--bluebg);border-color:#B8D4EF;color:var(--blue)}
+</style>
+</head>
+<body>
+<div class="deck">
+
+<!-- 1 封面 -->
+<section class="slide active" data-idx="1">
+  <div class="cover">
+    <div class="cv-bar"></div>
+    <h1>RFM 用户分层分析报告</h1>
+    <p class="cv-sub">预算有限，回答"钱该花在谁身上"——用分层识别高价值人群与可被激活的潜力人群，并给出对应营销动作。</p>
+    <div class="cv-kpis">
+      <div class="card"><div class="kv num">1000</div><div class="kl">用户全覆盖</div></div>
+      <div class="card"><div class="kv num">15</div><div class="kl">类分层</div></div>
+      <div class="card"><div class="kv num">182</div><div class="kl">人精准触达</div></div>
+    </div>
+  </div>
+  <div class="bandwrap">
+    <div class="band">
+      <div class="b1">核心 109</div>
+      <div class="b2">潜力 73</div>
+      <div class="b3">其他 818 人</div>
+    </div>
+    <div class="bandlab">
+      <span><i class="dot" style="background:#0E3E70"></i>核心池：本就会买，10.9%</span>
+      <span><i class="dot" style="background:#3F7AB5"></i>潜力池：推一把转化，7.3%</span>
+      <span><i class="dot" style="background:#C7D0DA"></i>其他：81.8%</span>
+    </div>
+  </div>
+</section>
+
+<!-- 2 目标 -->
+<section class="slide" data-idx="2">
+  <div class="hd"><span class="hbar"></span><h2>1. 分析的目标</h2></div>
+  <div class="hdsub">把有限预算集中到最可能带来回报的人群上</div>
+  <div class="body">
+    <div class="card"><div class="cb" style="font-size:23px">预算有限，回答<span class="hl">"钱该花在谁身上"</span>——用分层识别<span class="hl">高价值人群</span>与<span class="hl">可被激活的潜力人群</span>，并给出对应营销动作。</div></div>
+    <div class="flow">
+      <div class="step"><span class="no">1</span><span class="t">预算有限</span></div>
+      <div class="arw">→</div>
+      <div class="step"><span class="no">2</span><span class="t">分层识别</span></div>
+      <div class="arw">→</div>
+      <div class="step hi"><span class="no">3</span><span class="t">高价值人群<br>＋可被激活的潜力人群</span></div>
+      <div class="arw">→</div>
+      <div class="step"><span class="no">4</span><span class="t">对应营销动作</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 3 痛点 -->
+<section class="slide" data-idx="3">
+  <div class="hd"><span class="hbar"></span><h2>2. 痛点</h2></div>
+  <div class="hdsub">钱花了，但没花在对的人身上</div>
+  <div class="body">
+    <div class="g3">
+      <div class="card">
+        <svg class="ico" viewBox="0 0 58 58"><g fill="#C7D0DA"><circle cx="12" cy="14" r="4"/><circle cx="30" cy="10" r="4"/><circle cx="46" cy="16" r="4"/><circle cx="18" cy="32" r="4"/><circle cx="38" cy="30" r="4"/><circle cx="10" cy="48" r="4"/><circle cx="28" cy="46" r="4"/><circle cx="48" cy="44" r="4"/></g><circle cx="38" cy="30" r="6" fill="#185FA5"/></svg>
+        <div class="ct">广撒网</div>
+        <div class="cb">发券贵、转化低，优惠券大量发到不会买的人手里。</div>
+      </div>
+      <div class="card">
+        <svg class="ico" viewBox="0 0 58 58"><path d="M6 8 H52 L36 30 V50 L22 44 V30 Z" fill="none" stroke="#185FA5" stroke-width="3" stroke-linejoin="round"/><circle cx="46" cy="46" r="7" fill="#C0453A"/><path d="M43 43 L49 49 M49 43 L43 49" stroke="#fff" stroke-width="2.4"/></svg>
+        <div class="ct">传统 RFM</div>
+        <div class="cb">按历史消费判价值，把"逛得多、买得少"的高意向犹豫用户当成<span class="hl">低价值直接放弃</span>。</div>
+      </div>
+      <div class="card">
+        <svg class="ico" viewBox="0 0 58 58"><circle cx="29" cy="29" r="22" fill="none" stroke="#185FA5" stroke-width="3"/><path d="M29 17 V41 M22 23 H33 A5 5 0 0 1 33 33 H25" fill="none" stroke="#185FA5" stroke-width="3" stroke-linecap="round"/></svg>
+        <div class="ct">预算有限</div>
+        <div class="cb">必须先知道<span class="hl">投哪类人 ROI 最高</span>，再决定发券范围。</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 旧模型 -->
+<section class="slide" data-idx="4">
+  <div class="hd"><span class="hbar"></span><h2>3. 原先模型的不足</h2></div>
+  <div class="hdsub">只看历史消费，M 权重最高，静态截面</div>
+  <div class="body" style="gap:22px">
+    <div class="formula">RFM_Score = <span class="dim">0.2R + 0.3F + 0.5M</span></div>
+    <div class="wt"><div class="r">R 20%</div><div class="f">F 30%</div><div class="m">M 50%</div></div>
+    <div class="g3" style="flex:1">
+      <div class="card"><div class="cb">只看历史消费（登录/频率/消费额），<span class="hl">M 权重最高</span>。</div></div>
+      <div class="card"><div class="cb">F 低、M 低就判低价值，<span class="hl">犹豫用户被误杀</span>。</div></div>
+      <div class="card"><div class="cb">权重是业务判断而非统计拟合；<span class="hl">静态截面无时间维度</span>，无法验证分层的预测有效性。</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- 5 新参数 -->
+<section class="slide" data-idx="5">
+  <div class="hd"><span class="hbar"></span><h2>4. 新模型加了什么参数</h2></div>
+  <div class="hdsub">一个进权重改排序，两个不进权重负责筛潜力</div>
+  <div class="body" style="gap:20px">
+    <div class="formula">Final_Score = RFM_Score × <span class="dim">(1 + I/500)</span></div>
+    <div class="g3" style="flex:1">
+      <div class="card">
+        <div class="ct">I 意向深度</div>
+        <div class="cb">= 0.5×浏览时长 + 0.5×浏览页数，以乘数方式加成，最多 <span class="hl">+20%</span>，改变所有人的排序。</div>
+        <div class="mini"><div class="ibar"></div><div class="mlab"><span>加成 0</span><span>+20%</span></div></div>
+      </div>
+      <div class="card">
+        <div class="ct">Friction 摩擦度</div>
+        <div class="cb">= 浏览页数 ÷（购买次数+1），识别"逛得多买得少"。</div>
+        <div class="mini">
+          <svg viewBox="0 0 240 46" style="width:100%;height:46px"><line x1="8" y1="30" x2="232" y2="30" stroke="#DCE3EA" stroke-width="10" stroke-linecap="round"/><line x1="140" y1="12" x2="140" y2="40" stroke="#C77D0A" stroke-width="3"/><text x="140" y="10" font-size="13" fill="#C77D0A" text-anchor="middle" font-weight="700">q60=5.18</text><text x="8" y="44" font-size="12" fill="#8A9099">低</text><text x="232" y="44" font-size="12" fill="#8A9099" text-anchor="end">高</text></svg>
+        </div>
+      </div>
+      <div class="card">
+        <div class="ct">Income_Level 收入档</div>
+        <div class="cb">收入按 <span class="hl">q33/q66</span> 切高/中/低三档。</div>
+        <div class="mini"><div class="seg"><div class="s1"></div><div class="s2"></div><div class="s3"></div></div><div class="mlab"><span>低</span><span>中</span><span>高</span></div></div>
+      </div>
+    </div>
+    <div class="callout">关键口径：<b>I 是加权进得分、改变排序，不是潜力标签</b>；潜力用户靠收入档 + 摩擦度这两个不进权重的参数筛出。</div>
+  </div>
+</section>
+
+<!-- 6 分层 -->
+<section class="slide" data-idx="6">
+  <div class="hd"><span class="hbar"></span><h2>5. 新的模型分出了什么用户</h2></div>
+  <div class="hdsub">8 基础标签 + 7 条补丁 = 15 类，1000 人全覆盖</div>
+  <div class="body">
+    <div class="segwrap">
+      <div class="segL">
+        <div class="pool core"><div class="pv num">109</div><div class="pl">核心池（本就会买）</div></div>
+        <div class="pool pot"><div class="pv num">73</div><div class="pl">潜力池（推一把转化）</div></div>
+        <div class="pool oth"><div class="pv num">818</div><div class="pl">其他（"一般用户"443 人最多）</div></div>
+        <div class="band" style="height:30px"><div class="b1" style="font-size:13px">10.9%</div><div class="b2"></div><div class="b3" style="font-size:13px">81.8%</div></div>
+      </div>
+      <div class="segR">
+        <div class="grp">核心池</div>
+        <div class="brow"><span class="nm">重要价值用户</span><span class="track"><span class="fill c" style="width:100%"></span></span><span class="vv num">47</span></div>
+        <div class="brow"><span class="nm">重要保持用户</span><span class="track"><span class="fill c" style="width:83%"></span></span><span class="vv num">39</span></div>
+        <div class="brow"><span class="nm">核心VIP</span><span class="track"><span class="fill c" style="width:49%"></span></span><span class="vv num">23</span></div>
+        <div class="grp">潜力池</div>
+        <div class="brow"><span class="nm">重要发展用户</span><span class="track"><span class="fill p" style="width:100%"></span></span><span class="vv num">48</span></div>
+        <div class="brow"><span class="nm">高潜沉睡用户</span><span class="track"><span class="fill p" style="width:25%"></span></span><span class="vv num">12</span></div>
+        <div class="brow"><span class="nm">犹豫型潜力用户</span><span class="track"><span class="fill p" style="width:15%"></span></span><span class="vv num">7</span></div>
+        <div class="brow"><span class="nm">纠结土豪</span><span class="track"><span class="fill p" style="width:13%"></span></span><span class="vv num">6</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 7 AB -->
+<section class="slide" data-idx="7">
+  <div class="hd"><span class="hbar"></span><h2>6. 模拟 AB 测试得到的提升</h2></div>
+  <div class="hdsub">同样预算下，B 用更少的人拿到更高 ROI，但取决于选人准确率</div>
+  <div class="body">
+    <div class="charts">
+      <div class="chart" style="width:404px;flex:none">
+        <div class="ch-t">ROI 对比（a=100%）</div>
+        <svg viewBox="0 0 400 300" style="width:100%;height:270px">
+          <g stroke="#EDF1F5" stroke-width="1"><line x1="44" y1="248" x2="384" y2="248"/><line x1="44" y1="173.3" x2="384" y2="173.3"/><line x1="44" y1="98.7" x2="384" y2="98.7"/><line x1="44" y1="24" x2="384" y2="24"/></g>
+          <g font-size="13" fill="#8A9099" text-anchor="end"><text x="36" y="252">0</text><text x="36" y="177">0.5</text><text x="36" y="102">1.0</text><text x="36" y="28">1.5</text></g>
+          <rect x="96" y="92.7" width="76" height="155.3" rx="6" fill="#185FA5"/>
+          <rect x="228" y="36" width="76" height="212" rx="6" fill="#1E7D5A"/>
+          <text x="134" y="80" font-size="26" font-weight="700" fill="#185FA5" text-anchor="middle">1.04</text>
+          <text x="266" y="26" font-size="26" font-weight="700" fill="#1E7D5A" text-anchor="middle">1.42</text>
+          <g text-anchor="middle"><text x="134" y="272" font-size="15" fill="#2A3340" font-weight="600">方案 A · 200 人</text><text x="134" y="291" font-size="12" fill="#8A9099">传统 RFM 前 20%</text><text x="266" y="272" font-size="15" fill="#2A3340" font-weight="600">方案 B · 182 人</text><text x="266" y="291" font-size="12" fill="#8A9099">核心 109 ＋ 潜力 73</text></g>
+        </svg>
+      </div>
+      <div class="chart" style="flex:1">
+        <div class="ch-t">方案 B 的 ROI 随准确率 a 变化</div>
+        <svg viewBox="0 0 560 300" style="width:100%;height:270px">
+          <g stroke="#EDF1F5" stroke-width="1"><line x1="46" y1="248" x2="540" y2="248"/><line x1="46" y1="173.3" x2="540" y2="173.3"/><line x1="46" y1="98.7" x2="540" y2="98.7"/><line x1="46" y1="24" x2="540" y2="24"/></g>
+          <g font-size="13" fill="#8A9099" text-anchor="end"><text x="38" y="252">0</text><text x="38" y="177">0.5</text><text x="38" y="102">1.0</text><text x="38" y="28">1.5</text></g>
+          <g font-size="13" fill="#8A9099" text-anchor="middle"><text x="46" y="270">0%</text><text x="169.5" y="270">25%</text><text x="293" y="270">50%</text><text x="416.5" y="270">75%</text><text x="540" y="270">100%</text></g>
+          <line x1="46" y1="92.7" x2="540" y2="92.7" stroke="#185FA5" stroke-width="2.5" stroke-dasharray="7 5"/>
+          <line x1="46" y1="248" x2="540" y2="36" stroke="#1E7D5A" stroke-width="3.5"/>
+          <line x1="408.8" y1="92.7" x2="408.8" y2="248" stroke="#C77D0A" stroke-width="2" stroke-dasharray="4 4"/>
+          <circle cx="408.8" cy="92.7" r="6.5" fill="#C77D0A"/>
+          <text x="408.8" y="293" font-size="15" font-weight="700" fill="#C77D0A" text-anchor="middle">a*=73.5%</text>
+          <text x="540" y="293" font-size="13" fill="#8A9099" text-anchor="end">准确率 a</text>
+          <line x1="316" y1="42" x2="346" y2="42" stroke="#185FA5" stroke-width="2.5" stroke-dasharray="7 5"/>
+          <text x="354" y="47" font-size="14" fill="#2A3340">方案 A · ROI 1.04</text>
+          <line x1="316" y1="66" x2="346" y2="66" stroke="#1E7D5A" stroke-width="3.5"/>
+          <text x="354" y="71" font-size="14" fill="#2A3340">方案 B · 随 a 线性变化</text>
+        </svg>
+      </div>
+    </div>
+    <div class="astar"><span class="big num">a* = 73.5%</span><span class="at">盈亏平衡准确率：选人准确率 <b>≥73.5%</b> 时，B 追平并超过 A。</span></div>
+    <div class="assume">AOV=104.04 为实测；提升率（核心 +10%、潜力 +19%）与券成本 10 元为假设。</div>
+  </div>
+</section>
+
+<!-- 8 结论 -->
+<section class="slide" data-idx="8">
+  <div class="hd"><span class="hbar"></span><h2>7. 结论</h2></div>
+  <div class="hdsub">方案 B 成立，但有两个前提，且需实测验证</div>
+  <div class="body">
+    <div class="concl">
+      <div class="citem"><span class="cn">1</span><span class="cx">方案 B 成立：只发 <span class="hl num">182 人</span>（比 A 少 18 人）却拿到更高 ROI，前提是准确率 <span class="hl num">≥73.5%</span>。</span></div>
+      <div class="citem"><span class="cn">2</span><span class="cx">潜力提升率须高于核心的 <span class="hl num">10%</span> 基准，B 才成立；19% 的假设有约 <span class="hl num">9 个百分点</span>容错。</span></div>
+      <div class="citem"><span class="cn">3</span><span class="cx">数据是模拟生成、提升率是假设，真实效果需 <span class="hl num">500 人试点</span>实测后再放量。</span></div>
+    </div>
+    <div class="tags">
+      <div class="tag"><div class="v num">182</div><div class="l">人（比 A 少 18 人）</div></div>
+      <div class="tag"><div class="v num">73.5%</div><div class="l">准确率门槛</div></div>
+      <div class="tag"><div class="v num">10%</div><div class="l">核心提升率基准</div></div>
+      <div class="tag"><div class="v num">500</div><div class="l">人试点实测</div></div>
+    </div>
+    <div class="next">
+      <div class="nt hi">500 人试点</div><div class="arw">→</div>
+      <div class="nt">实测真实提升率</div><div class="arw">→</div>
+      <div class="nt">验证后放量</div>
+    </div>
+  </div>
+</section>
+
+</div>
+<script>
+const slides=[...document.querySelectorAll('.slide')];
+let cur=0;
+function show(i){cur=(i+slides.length)%slides.length;slides.forEach((s,k)=>s.classList.toggle('active',k===cur));}
+document.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key===' '){show(cur+1)}else if(e.key==='ArrowLeft'){show(cur-1)}});
+document.addEventListener('click',e=>{show(cur+(e.clientX<640?1:-1))});
+show(0);
+</script>
+</body>
+</html>
